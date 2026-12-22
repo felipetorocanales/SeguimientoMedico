@@ -24,7 +24,7 @@
           "type": "string",
           "description": "Fecha de nacimiento en formato YYYY-MM-DD.",
           "maxLength": 10,
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
         },
         "mainCondition": {
           "type": "string",
@@ -58,13 +58,15 @@
         },
         "createdAt": {
           "type": "string",
-          "description": "Fecha ISO de creación.",
-          "maxLength": 40
+          "description": "Fecha ISO-8601 UTC de creación.",
+          "maxLength": 40,
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,3})?Z$"
         },
         "updatedAt": {
           "type": "string",
-          "description": "Fecha ISO de última actualización.",
-          "maxLength": 40
+          "description": "Fecha ISO-8601 UTC de última actualización.",
+          "maxLength": 40,
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,3})?Z$"
         }
       },
       "required": [
@@ -96,13 +98,13 @@
           "type": "string",
           "description": "Fecha de la consulta en formato YYYY-MM-DD.",
           "maxLength": 10,
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
         },
         "time": {
           "type": "string",
           "description": "Hora opcional en formato HH:mm.",
           "maxLength": 5,
-          "pattern": "^(\\d{2}:\\d{2})?$"
+          "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d)?$"
         },
         "status": {
           "type": "string",
@@ -148,17 +150,19 @@
           "type": "string",
           "description": "Fecha sugerida para próximo control en formato YYYY-MM-DD (opcional).",
           "maxLength": 10,
-          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+          "pattern": "^(\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01]))?$"
         },
         "createdAt": {
           "type": "string",
-          "description": "Fecha ISO de creación.",
-          "maxLength": 40
+          "description": "Fecha ISO-8601 UTC de creación.",
+          "maxLength": 40,
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,3})?Z$"
         },
         "updatedAt": {
           "type": "string",
-          "description": "Fecha ISO de última actualización.",
-          "maxLength": 40
+          "description": "Fecha ISO-8601 UTC de última actualización.",
+          "maxLength": 40,
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,3})?Z$"
         }
       },
       "required": [
@@ -193,7 +197,7 @@
           "type": "string",
           "description": "Fecha de realización o solicitud en formato YYYY-MM-DD.",
           "maxLength": 10,
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
         },
         "name": {
           "type": "string",
@@ -229,17 +233,19 @@
           "type": "string",
           "description": "Enlace seguro https:// al portal del laboratorio (opcional).",
           "maxLength": 500,
-          "pattern": "^(|https://.+)$"
+          "pattern": "^(|https://[^\\s]+)$"
         },
         "createdAt": {
           "type": "string",
-          "description": "Fecha ISO de creación.",
-          "maxLength": 40
+          "description": "Fecha ISO-8601 UTC de creación.",
+          "maxLength": 40,
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,3})?Z$"
         },
         "updatedAt": {
           "type": "string",
-          "description": "Fecha ISO de última actualización.",
-          "maxLength": 40
+          "description": "Fecha ISO-8601 UTC de última actualización.",
+          "maxLength": 40,
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,3})?Z$"
         }
       },
       "required": [
@@ -306,13 +312,13 @@
           "type": "string",
           "description": "Fecha de inicio en formato YYYY-MM-DD (opcional).",
           "maxLength": 10,
-          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+          "pattern": "^(\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01]))?$"
         },
         "endDate": {
           "type": "string",
           "description": "Fecha de término en formato YYYY-MM-DD (opcional).",
           "maxLength": 10,
-          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+          "pattern": "^(\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01]))?$"
         },
         "notes": {
           "type": "string",
@@ -321,13 +327,15 @@
         },
         "createdAt": {
           "type": "string",
-          "description": "Fecha ISO de creación.",
-          "maxLength": 40
+          "description": "Fecha ISO-8601 UTC de creación.",
+          "maxLength": 40,
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,3})?Z$"
         },
         "updatedAt": {
           "type": "string",
-          "description": "Fecha ISO de última actualización.",
-          "maxLength": 40
+          "description": "Fecha ISO-8601 UTC de última actualización.",
+          "maxLength": 40,
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,3})?Z$"
         }
       },
       "required": [
@@ -339,6 +347,183 @@
         "active",
         "createdAt",
         "updatedAt"
+      ]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Registro administrativo de cada cuenta autenticada en la plataforma (solo servidor).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID de autenticación.",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "description": "Correo electrónico del usuario.",
+          "maxLength": 320
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nombre visible del usuario.",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "URL opcional de foto de perfil.",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "description": "Rol del usuario en la plataforma.",
+          "pattern": "^(admin|user)$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Estado de la cuenta.",
+          "pattern": "^(active|disabled)$"
+        },
+        "firstLoginAt": {
+          "type": "string",
+          "description": "Fecha ISO-8601 UTC del primer ingreso.",
+          "maxLength": 40
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "description": "Fecha ISO-8601 UTC del último inicio de sesión.",
+          "maxLength": 40
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "description": "Fecha ISO-8601 UTC de la última conexión.",
+          "maxLength": 40
+        },
+        "loginCount": {
+          "type": "number",
+          "description": "Total de inicios de sesión registrados."
+        },
+        "adminNotes": {
+          "type": "string",
+          "description": "Notas internas del administrador.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Fecha ISO-8601 UTC de creación.",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Fecha ISO-8601 UTC de última actualización.",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "role",
+        "status",
+        "firstLoginAt",
+        "lastLoginAt",
+        "lastSeenAt",
+        "loginCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LoginLog": {
+      "title": "LoginLog",
+      "description": "Bitácora de inicios de sesión y acciones administrativas (solo servidor).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID del usuario asociado al evento.",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "description": "Correo electrónico asociado al evento.",
+          "maxLength": 320
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nombre visible asociado al evento.",
+          "maxLength": 120
+        },
+        "eventType": {
+          "type": "string",
+          "description": "Tipo de evento registrado.",
+          "pattern": "^(login|session|admin_action)$"
+        },
+        "details": {
+          "type": "string",
+          "description": "Detalle legible del evento.",
+          "maxLength": 300
+        },
+        "deviceSummary": {
+          "type": "string",
+          "description": "Resumen navegador / sistema operativo.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Fecha ISO-8601 UTC del evento.",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "eventType",
+        "details",
+        "deviceSummary",
+        "createdAt"
+      ]
+    },
+    "SystemSettings": {
+      "title": "SystemSettings",
+      "description": "Configuración global del mantenedor del sistema (solo servidor).",
+      "type": "object",
+      "properties": {
+        "demoEnabled": {
+          "type": "boolean",
+          "description": "Habilita o deshabilita el modo demostración."
+        },
+        "announcementEnabled": {
+          "type": "boolean",
+          "description": "Muestra u oculta el aviso global en la aplicación."
+        },
+        "announcementText": {
+          "type": "string",
+          "description": "Texto del aviso global.",
+          "maxLength": 300
+        },
+        "specialties": {
+          "type": "array",
+          "description": "Catálogo de especialidades sugeridas."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Fecha ISO-8601 UTC de última actualización.",
+          "maxLength": 40
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Correo de quien realizó el último cambio.",
+          "maxLength": 320
+        }
+      },
+      "required": [
+        "demoEnabled",
+        "announcementEnabled",
+        "announcementText",
+        "specialties",
+        "updatedAt",
+        "updatedBy"
       ]
     }
   },
@@ -374,6 +559,18 @@
     "/demo_medications/{medicationId}": {
       "schema": "Medication",
       "description": "Medicamentos ficticios del modo demostración (solo lectura vía servidor)."
+    },
+    "/user_accounts/{uid}": {
+      "schema": "UserAccount",
+      "description": "Registro administrativo de cuentas de usuario y conexiones (solo servidor)."
+    },
+    "/login_logs/{logId}": {
+      "schema": "LoginLog",
+      "description": "Bitácora de inicios de sesión y acciones administrativas (solo servidor)."
+    },
+    "/system_settings/{settingId}": {
+      "schema": "SystemSettings",
+      "description": "Configuración global del sistema gestionada desde la intranet administradora (solo servidor)."
     }
   }
 }

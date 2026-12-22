@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   addDoc,
@@ -22,6 +22,7 @@ import {
   signOutUser,
 } from '../firebase';
 import type {
+  AccountStatus,
   AppMode,
   Consultation,
   ConsultationInput,
@@ -33,6 +34,8 @@ import type {
   MedicationInput,
   Patient,
   PatientInput,
+  PublicSystemSettings,
+  UserAccount,
 } from '../types';
 import {
   sanitizeConsultationInput,
@@ -44,6 +47,19 @@ import {
   validateMedicationInput,
   validatePatientInput,
 } from '../utils/validation';
+
+const DEFAULT_PUBLIC_SETTINGS: PublicSystemSettings = {
+  demoEnabled: true,
+  announcementEnabled: false,
+  announcementText: '',
+  specialties: [
+    'Pediatría',
+    'Broncopulmonar Infantil',
+    'Medicina Interna',
+    'Cardiología',
+    'Alergología e Inmunología',
+  ],
+};
 
 function sortPatients(items: Patient[]): Patient[] {
   return [...items].sort((a, b) => a.name.localeCompare(b.name, 'es'));
@@ -71,9 +87,17 @@ function sortMedications(items: Medication[]): Medication[] {
 export function useMedicalData() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [mode, setMode] = useState<AppMode>('demo');
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [accountStatus, setAccountStatus] = useState<AccountStatus>('active');
+  const [mode, setMode] = useState<AppMode>(() =>
+    typeof window !== 'undefined' && window.location.pathname === '/admin' ? 'admin' : 'demo'
+  );
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [showOpenInBrowser, setShowOpenInBrowser] = useState<boolean>(() => isEmbeddedPreview());
+
+  const [publicSettings, setPublicSettings] =
+    useState<PublicSystemSettings>(DEFAULT_PUBLIC_SETTINGS);
 
   const [demoAccount, setDemoAccount] = useState<DemoAccountInfo | null>(null);
   const [demoPatients, setDemoPatients] = useState<Patient[]>([]);
@@ -89,6 +113,29 @@ export function useMedicalData() {
   const [personalMedications, setPersonalMedications] = useState<Medication[]>([]);
   const [personalLoading, setPersonalLoading] = useState(false);
   const [personalError, setPersonalError] = useState<string | null>(null);
+
+  const freshLoginRef = useRef(false);
+
+  const loadPublicSettings = useCallback(async () => {
+    try {
+      const response = await fetch('/api/settings/public', { cache: 'no-store' });
+      if (!response.ok) return;
+      const payload = (await response.json()) as PublicSystemSettings;
+      setPublicSettings({
+        demoEnabled:
+          typeof payload.demoEnabled === 'boolean' ? payload.demoEnabled : true,
+        announcementEnabled:
+          typeof payload.announcementEnabled === 'boolean'
+            ? payload.announcementEnabled
+            : false,
+        announcementText:
+          typeof payload.announcementText === 'string' ? payload.announcementText : '',
+        specialties: Array.isArray(payload.specialties) ? payload.specialties : [],
+      });
+    } catch (err) {
+      console.warn('Could not load public settings:', err);
+    }
+  }, []);
 
   const loadDemoData = useCallback(async () => {
     setDemoLoading(true);
@@ -113,11 +160,14 @@ export function useMedicalData() {
   }, []);
 
   useEffect(() => {
+    void loadPublicSettings();
     void loadDemoData();
-  }, [loadDemoData]);
+  }, [loadPublicSettings, loadDemoData]);
 
   useEffect(() => {
     const unsubs: Unsubscribe[] = [];
+    let cancelled = false;
+
     const clearListeners = () => {
       while (unsubs.length > 0) {
         const fn = unsubs.pop();
@@ -127,117 +177,186 @@ export function useMedicalData() {
 
     const unsubAuth = onAuthStateChanged(auth, (nextUser) => {
       clearListeners();
+      cancelled = false;
       setUser(nextUser);
       setAuthReady(true);
 
       if (!nextUser) {
+        setIsAdmin(false);
+        setAccountStatus('active');
+        setSessionChecked(true);
         setPersonalPatients([]);
         setPersonalConsultations([]);
         setPersonalExams([]);
         setPersonalMedications([]);
         setPersonalLoading(false);
         setPersonalError(null);
-        setMode('demo');
+        setMode((prev) => (prev === 'admin' ? 'admin' : 'demo'));
         return;
       }
 
       setAuthNotice(null);
-      setMode('personal');
+      setSessionChecked(false);
       setPersonalLoading(true);
       setPersonalError(null);
 
-      const loaded = {
-        patients: false,
-        consultations: false,
-        exams: false,
-        medications: false,
-      };
-      const markLoaded = (key: keyof typeof loaded) => {
-        loaded[key] = true;
-        if (
-          loaded.patients &&
-          loaded.consultations &&
-          loaded.exams &&
-          loaded.medications
-        ) {
+      const attachFirestoreListeners = (uid: string) => {
+        const loaded = {
+          patients: false,
+          consultations: false,
+          exams: false,
+          medications: false,
+        };
+        const markLoaded = (key: keyof typeof loaded) => {
+          loaded[key] = true;
+          if (
+            loaded.patients &&
+            loaded.consultations &&
+            loaded.exams &&
+            loaded.medications
+          ) {
+            setPersonalLoading(false);
+          }
+        };
+
+        const onListenerError = (colName: string) => (err: unknown) => {
           setPersonalLoading(false);
-        }
+          setPersonalError('No pudimos sincronizar tus registros en este momento.');
+          try {
+            handleFirestoreError(err, OperationType.LIST, colName);
+          } catch {
+            // Logged structurally inside handleFirestoreError
+          }
+        };
+
+        unsubs.push(
+          onSnapshot(
+            query(collection(db, 'patients'), where('ownerId', '==', uid)),
+            (snap) => {
+              const rows = snap.docs.map((d) => ({
+                id: d.id,
+                ...(d.data() as Omit<Patient, 'id'>),
+              }));
+              setPersonalPatients(sortPatients(rows));
+              markLoaded('patients');
+            },
+            onListenerError('patients')
+          )
+        );
+
+        unsubs.push(
+          onSnapshot(
+            query(collection(db, 'consultations'), where('ownerId', '==', uid)),
+            (snap) => {
+              const rows = snap.docs.map((d) => ({
+                id: d.id,
+                ...(d.data() as Omit<Consultation, 'id'>),
+              }));
+              setPersonalConsultations(sortConsultations(rows));
+              markLoaded('consultations');
+            },
+            onListenerError('consultations')
+          )
+        );
+
+        unsubs.push(
+          onSnapshot(
+            query(collection(db, 'exams'), where('ownerId', '==', uid)),
+            (snap) => {
+              const rows = snap.docs.map((d) => ({
+                id: d.id,
+                ...(d.data() as Omit<Exam, 'id'>),
+              }));
+              setPersonalExams(sortExams(rows));
+              markLoaded('exams');
+            },
+            onListenerError('exams')
+          )
+        );
+
+        unsubs.push(
+          onSnapshot(
+            query(collection(db, 'medications'), where('ownerId', '==', uid)),
+            (snap) => {
+              const rows = snap.docs.map((d) => ({
+                id: d.id,
+                ...(d.data() as Omit<Medication, 'id'>),
+              }));
+              setPersonalMedications(sortMedications(rows));
+              markLoaded('medications');
+            },
+            onListenerError('medications')
+          )
+        );
       };
 
-      const uid = nextUser.uid;
-
-      const onListenerError = (colName: string) => (err: unknown) => {
-        setPersonalLoading(false);
-        setPersonalError('No pudimos sincronizar tus registros en este momento.');
+      void (async () => {
+        const storageKey = `bitacora_tracked_${nextUser.uid}`;
+        let eventType: 'login' | 'session' = 'session';
         try {
-          handleFirestoreError(err, OperationType.LIST, colName);
+          if (freshLoginRef.current || !window.sessionStorage.getItem(storageKey)) {
+            eventType = 'login';
+          }
         } catch {
-          // Logged structurally inside handleFirestoreError
+          eventType = freshLoginRef.current ? 'login' : 'session';
         }
-      };
+        freshLoginRef.current = false;
 
-      unsubs.push(
-        onSnapshot(
-          query(collection(db, 'patients'), where('ownerId', '==', uid)),
-          (snap) => {
-            const rows = snap.docs.map((d) => ({
-              id: d.id,
-              ...(d.data() as Omit<Patient, 'id'>),
-            }));
-            setPersonalPatients(sortPatients(rows));
-            markLoaded('patients');
-          },
-          onListenerError('patients')
-        )
-      );
+        let resolvedAdmin = false;
+        let resolvedStatus: AccountStatus = 'active';
 
-      unsubs.push(
-        onSnapshot(
-          query(collection(db, 'consultations'), where('ownerId', '==', uid)),
-          (snap) => {
-            const rows = snap.docs.map((d) => ({
-              id: d.id,
-              ...(d.data() as Omit<Consultation, 'id'>),
-            }));
-            setPersonalConsultations(sortConsultations(rows));
-            markLoaded('consultations');
-          },
-          onListenerError('consultations')
-        )
-      );
+        try {
+          const token = await nextUser.getIdToken();
+          const res = await fetch('/api/session/track', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ eventType }),
+          });
+          if (res.ok) {
+            const payload = (await res.json()) as {
+              isAdmin?: boolean;
+              userAccount?: UserAccount;
+            };
+            resolvedAdmin = Boolean(payload.isAdmin);
+            resolvedStatus =
+              payload.userAccount?.status === 'disabled' ? 'disabled' : 'active';
+            try {
+              window.sessionStorage.setItem(storageKey, '1');
+            } catch {
+              // ignore storage errors
+            }
+          }
+        } catch (err) {
+          console.warn('Session tracking failed:', err);
+        }
 
-      unsubs.push(
-        onSnapshot(
-          query(collection(db, 'exams'), where('ownerId', '==', uid)),
-          (snap) => {
-            const rows = snap.docs.map((d) => ({
-              id: d.id,
-              ...(d.data() as Omit<Exam, 'id'>),
-            }));
-            setPersonalExams(sortExams(rows));
-            markLoaded('exams');
-          },
-          onListenerError('exams')
-        )
-      );
+        if (cancelled) return;
 
-      unsubs.push(
-        onSnapshot(
-          query(collection(db, 'medications'), where('ownerId', '==', uid)),
-          (snap) => {
-            const rows = snap.docs.map((d) => ({
-              id: d.id,
-              ...(d.data() as Omit<Medication, 'id'>),
-            }));
-            setPersonalMedications(sortMedications(rows));
-            markLoaded('medications');
-          },
-          onListenerError('medications')
-        )
-      );
+        setIsAdmin(resolvedAdmin);
+        setAccountStatus(resolvedStatus);
+        setSessionChecked(true);
+
+        if (resolvedStatus === 'disabled') {
+          setPersonalLoading(false);
+          setMode('personal');
+          return;
+        }
+
+        if (window.location.pathname === '/admin') {
+          setMode('admin');
+        } else {
+          setMode((prev) => (prev === 'admin' ? 'admin' : 'personal'));
+        }
+
+        attachFirestoreListeners(nextUser.uid);
+      })();
     });
 
     return () => {
+      cancelled = true;
       unsubAuth();
       clearListeners();
     };
@@ -245,22 +364,32 @@ export function useMedicalData() {
 
   const handleSignIn = useCallback(async (): Promise<User | null> => {
     setAuthNotice(null);
+    freshLoginRef.current = true;
     const res = await signInWithGoogle();
     if (res.needsExternalBrowser) {
       setShowOpenInBrowser(true);
     }
     if (res.errorMessage) {
+      freshLoginRef.current = false;
       setAuthNotice(res.errorMessage);
-    }
-    if (res.user) {
-      setMode('personal');
     }
     return res.user;
   }, []);
 
   const handleSignOut = useCallback(async () => {
+    const uid = auth.currentUser?.uid;
+    if (uid) {
+      try {
+        window.sessionStorage.removeItem(`bitacora_tracked_${uid}`);
+      } catch {
+        // ignore storage errors
+      }
+    }
     await signOutUser();
     setMode('demo');
+    if (window.location.pathname === '/admin') {
+      window.history.pushState({}, '', '/');
+    }
   }, []);
 
   const ensureAuthenticatedUser = useCallback(async (): Promise<User> => {
@@ -529,6 +658,11 @@ export function useMedicalData() {
   return {
     user,
     authReady,
+    sessionChecked,
+    isAdmin,
+    accountStatus,
+    publicSettings,
+    reloadPublicSettings: loadPublicSettings,
     mode,
     setMode,
     isDemo,

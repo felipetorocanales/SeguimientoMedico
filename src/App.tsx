@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, HeartPulse, LogIn, LogOut, ShieldAlert } from 'lucide-react';
 import { useMedicalData } from './hooks/useMedicalData';
-import type { ModalState, NavTab } from './types';
+import type { AppMode, ModalState, NavTab } from './types';
 import { DemoBanner } from './components/DemoBanner';
 import { Sidebar } from './components/Sidebar';
 import { BottomNav, MobileHeader } from './components/MobileNav';
@@ -10,6 +11,7 @@ import { ConsultationsView } from './components/ConsultationsView';
 import { ExamsView } from './components/ExamsView';
 import { MedicationsView } from './components/MedicationsView';
 import { ClinicalBriefModal } from './components/ClinicalBriefModal';
+import { AdminIntranetView } from './components/AdminIntranetView';
 import {
   ConsultationFormModal,
   ExamFormModal,
@@ -29,6 +31,46 @@ export default function App() {
     window.setTimeout(() => {
       setToast((prev) => (prev === message ? null : prev));
     }, 3000);
+  };
+
+  // Sync /admin URL navigation with browser back/forward buttons
+  useEffect(() => {
+    const onPopState = () => {
+      if (window.location.pathname === '/admin') {
+        data.setMode('admin');
+      } else if (data.user && data.accountStatus !== 'disabled') {
+        data.setMode('personal');
+      } else {
+        data.setMode('demo');
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [data.accountStatus, data.setMode, data.user]);
+
+  const openAdmin = () => {
+    if (window.location.pathname !== '/admin') {
+      window.history.pushState({}, '', '/admin');
+    }
+    data.setMode('admin');
+  };
+
+  const exitAdmin = () => {
+    if (window.location.pathname === '/admin') {
+      window.history.pushState({}, '', '/');
+    }
+    data.setMode(data.user ? 'personal' : 'demo');
+  };
+
+  const handleSwitchMode = (next: AppMode) => {
+    if (next === 'admin') {
+      openAdmin();
+      return;
+    }
+    if (window.location.pathname === '/admin') {
+      window.history.pushState({}, '', '/');
+    }
+    data.setMode(next);
   };
 
   // Keep selected patient valid when switching modes or deleting a profile
@@ -102,7 +144,155 @@ export default function App() {
     }
   };
 
-  const showBanner = data.isDemo || Boolean(data.authNotice);
+  // Disabled account screen
+  if (data.user && data.sessionChecked && data.accountStatus === 'disabled') {
+    return (
+      <div className="admin-shell" style={{ justifyContent: 'center', padding: 24 }}>
+        <div className="card" style={{ maxWidth: 460, margin: '0 auto', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
+          <div className="empty-icon" style={{ background: 'var(--red-bg)', color: 'var(--red-ink)' }}>
+            <ShieldAlert size={24} />
+          </div>
+          <h2>Cuenta deshabilitada</h2>
+          <p style={{ color: 'var(--ink-secondary)', fontSize: 14 }}>
+            El acceso para <strong>{data.user.email}</strong> se encuentra temporalmente
+            deshabilitado por el administrador del sistema.
+          </p>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => void data.signOut()}
+          >
+            <LogOut size={15} />
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Admin intranet route/mode
+  if (data.mode === 'admin') {
+    if (!data.authReady || (data.user && !data.sessionChecked)) {
+      return (
+        <div className="loading-state" role="status" style={{ minHeight: '100vh' }}>
+          <div className="spinner" aria-hidden="true" />
+          <span>Verificando acceso de administrador...</span>
+        </div>
+      );
+    }
+
+    if (!data.user) {
+      return (
+        <div className="admin-shell" style={{ justifyContent: 'center', padding: 24 }}>
+          <div className="card" style={{ maxWidth: 460, margin: '0 auto', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
+            <div className="empty-icon">
+              <HeartPulse size={24} />
+            </div>
+            <h2>Intranet Administradora</h2>
+            <p style={{ color: 'var(--ink-secondary)', fontSize: 14 }}>
+              Inicia sesión con tu cuenta de administrador para acceder al mantenedor del sistema.
+            </p>
+            {data.authNotice && (
+              <div className="error-box" role="alert" style={{ width: '100%' }}>
+                {data.authNotice}
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={exitAdmin}
+              >
+                <ArrowLeft size={15} />
+                Volver
+              </button>
+              <button
+                type="button"
+                id="btn-admin-signin"
+                className="btn btn-primary"
+                onClick={() => void data.signIn()}
+              >
+                <LogIn size={15} />
+                Iniciar sesión con Google
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (!data.isAdmin) {
+      return (
+        <div className="admin-shell" style={{ justifyContent: 'center', padding: 24 }}>
+          <div className="card" style={{ maxWidth: 460, margin: '0 auto', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
+            <div className="empty-icon" style={{ background: 'var(--amber-bg)', color: 'var(--amber-ink)' }}>
+              <ShieldAlert size={24} />
+            </div>
+            <h2>Acceso restringido</h2>
+            <p style={{ color: 'var(--ink-secondary)', fontSize: 14 }}>
+              Tu sesión ({data.user.email}) no tiene permisos para ingresar a la intranet
+              administradora.
+            </p>
+            <button type="button" className="btn btn-primary" onClick={exitAdmin}>
+              <ArrowLeft size={15} />
+              Volver a mi cuenta
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <>
+        <AdminIntranetView
+          onBack={exitAdmin}
+          onSettingsUpdated={data.reloadPublicSettings}
+          onNotify={showToast}
+        />
+        {toast && (
+          <div className="toast" role="status" aria-live="polite">
+            {toast}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  // If unauthenticated and demo mode was disabled by admin settings
+  if (!data.user && data.authReady && !data.publicSettings.demoEnabled) {
+    return (
+      <div className="admin-shell" style={{ justifyContent: 'center', padding: 24 }}>
+        <div className="card" style={{ maxWidth: 480, margin: '0 auto', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
+          <div className="empty-icon">
+            <HeartPulse size={24} />
+          </div>
+          <h2>Bitácora Salud</h2>
+          <p style={{ color: 'var(--ink-secondary)', fontSize: 14 }}>
+            Inicia sesión con tu cuenta de Google para acceder al seguimiento médico privado de
+            tu familia.
+          </p>
+          {data.publicSettings.announcementEnabled && data.publicSettings.announcementText && (
+            <div className="notice-box" style={{ width: '100%' }}>
+              {data.publicSettings.announcementText}
+            </div>
+          )}
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => void data.signIn()}
+          >
+            <LogIn size={15} />
+            Iniciar sesión con Google
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const showBanner =
+    data.isDemo ||
+    Boolean(data.authNotice) ||
+    Boolean(data.publicSettings.announcementEnabled && data.publicSettings.announcementText);
 
   return (
     <div className={`app-shell ${showBanner ? 'has-banner' : ''}`}>
@@ -112,26 +302,33 @@ export default function App() {
         demoAccount={data.demoAccount}
         authNotice={data.authNotice}
         showOpenInBrowser={data.showOpenInBrowser}
+        announcementEnabled={data.publicSettings.announcementEnabled}
+        announcementText={data.publicSettings.announcementText}
         onSignIn={() => void data.signIn()}
-        onSwitchToPersonal={() => data.setMode('personal')}
+        onSwitchToPersonal={() => handleSwitchMode('personal')}
       />
 
       <MobileHeader
         mode={data.mode}
         user={data.user}
+        isAdmin={data.isAdmin}
+        demoEnabled={data.publicSettings.demoEnabled}
         patients={data.patients}
         selectedPatientId={selectedPatientId}
         onSelectPatient={setSelectedPatientId}
         onAddPatient={() => setModal({ kind: 'patient' })}
+        onOpenAdmin={openAdmin}
         onSignIn={() => void data.signIn()}
         onSignOut={() => void data.signOut()}
-        onSwitchMode={(next) => data.setMode(next)}
+        onSwitchMode={handleSwitchMode}
       />
 
       <div className="workspace">
         <Sidebar
           mode={data.mode}
           user={data.user}
+          isAdmin={data.isAdmin}
+          demoEnabled={data.publicSettings.demoEnabled}
           demoAccount={data.demoAccount}
           activeTab={activeTab}
           onSelectTab={setActiveTab}
@@ -141,9 +338,10 @@ export default function App() {
           counts={counts}
           onAddPatient={() => setModal({ kind: 'patient' })}
           onOpenBrief={handleOpenBrief}
+          onOpenAdmin={openAdmin}
           onSignIn={() => void data.signIn()}
           onSignOut={() => void data.signOut()}
-          onSwitchMode={(next) => data.setMode(next)}
+          onSwitchMode={handleSwitchMode}
         />
 
         <main className="main-area">
@@ -175,7 +373,7 @@ export default function App() {
             ) : !data.isDemo && data.patients.length === 0 ? (
               <EmptyAccountState
                 onAddPatient={() => setModal({ kind: 'patient' })}
-                onViewDemo={() => data.setMode('demo')}
+                onViewDemo={() => handleSwitchMode('demo')}
               />
             ) : activeTab === 'resumen' ? (
               <PatientSummaryView
@@ -308,6 +506,7 @@ export default function App() {
           patients={data.patients}
           defaultPatientId={modal.defaultPatientId}
           editing={modal.editing}
+          suggestedSpecialties={data.publicSettings.specialties}
           onClose={() => setModal({ kind: 'closed' })}
           onSubmit={async (payload, editingId) => {
             await data.saveConsultation(payload, editingId);

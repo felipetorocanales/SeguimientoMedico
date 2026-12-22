@@ -289,6 +289,7 @@ interface ConsultationFormModalProps {
   patients: Patient[];
   defaultPatientId?: string;
   editing?: Consultation;
+  suggestedSpecialties?: string[];
   onClose: () => void;
   onSubmit: (data: ConsultationInput, editingId?: string) => Promise<void>;
 }
@@ -297,6 +298,7 @@ export function ConsultationFormModal({
   patients,
   defaultPatientId,
   editing,
+  suggestedSpecialties,
   onClose,
   onSubmit,
 }: ConsultationFormModalProps) {
@@ -429,10 +431,18 @@ export function ConsultationFormModal({
                 id="con-specialty"
                 required
                 maxLength={100}
+                list={suggestedSpecialties && suggestedSpecialties.length > 0 ? 'specialties-datalist' : undefined}
                 placeholder="Ej. Pediatría, Cardiología"
                 value={specialty}
                 onChange={(e) => setSpecialty(e.target.value)}
               />
+              {suggestedSpecialties && suggestedSpecialties.length > 0 && (
+                <datalist id="specialties-datalist">
+                  {suggestedSpecialties.map((spec) => (
+                    <option key={spec} value={spec} />
+                  ))}
+                </datalist>
+              )}
             </div>
             <div className="field">
               <label htmlFor="con-doctor">Profesional *</label>

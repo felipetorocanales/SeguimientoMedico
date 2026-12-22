@@ -9,6 +9,7 @@ import {
   LogOut,
   Pill,
   Plus,
+  Shield,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -19,6 +20,8 @@ import { calculateAgeLabel, getInitials } from '../utils/format';
 interface SidebarProps {
   mode: AppMode;
   user: User | null;
+  isAdmin: boolean;
+  demoEnabled: boolean;
   demoAccount: DemoAccountInfo | null;
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
@@ -32,6 +35,7 @@ interface SidebarProps {
   };
   onAddPatient: () => void;
   onOpenBrief: () => void;
+  onOpenAdmin: () => void;
   onSignIn: () => void;
   onSignOut: () => void;
   onSwitchMode: (mode: AppMode) => void;
@@ -40,6 +44,8 @@ interface SidebarProps {
 export function Sidebar({
   mode,
   user,
+  isAdmin,
+  demoEnabled,
   demoAccount,
   activeTab,
   onSelectTab,
@@ -49,11 +55,13 @@ export function Sidebar({
   counts,
   onAddPatient,
   onOpenBrief,
+  onOpenAdmin,
   onSignIn,
   onSignOut,
   onSwitchMode,
 }: SidebarProps) {
   const isDemo = mode === 'demo';
+  const canToggleDemo = demoEnabled || isAdmin;
   const activePatient =
     selectedPatientId === 'all' ? null : patients.find((p) => p.id === selectedPatientId) || null;
 
@@ -203,6 +211,19 @@ export function Sidebar({
       </div>
 
       <div className="sidebar-footer">
+        {isAdmin && (
+          <button
+            type="button"
+            id="btn-sidebar-admin"
+            className="btn btn-secondary btn-sm"
+            style={{ width: '100%', justifyContent: 'flex-start' }}
+            onClick={onOpenAdmin}
+          >
+            <Shield size={14} color="var(--accent)" />
+            Intranet Admin
+          </button>
+        )}
+
         <div className="account-card">
           <div className="account-identity">
             <strong>
@@ -220,25 +241,29 @@ export function Sidebar({
           <div className="account-actions">
             {user ? (
               <>
-                <button
-                  type="button"
-                  id="btn-sidebar-toggle-mode"
-                  className="btn btn-secondary btn-sm"
-                  style={{ flex: 1 }}
-                  onClick={() => onSwitchMode(isDemo ? 'personal' : 'demo')}
-                >
-                  {isDemo ? <UserCheck size={13} /> : <Eye size={13} />}
-                  {isDemo ? 'Mi cuenta' : 'Ver Demo'}
-                </button>
+                {canToggleDemo && (
+                  <button
+                    type="button"
+                    id="btn-sidebar-toggle-mode"
+                    className="btn btn-secondary btn-sm"
+                    style={{ flex: 1 }}
+                    onClick={() => onSwitchMode(isDemo ? 'personal' : 'demo')}
+                  >
+                    {isDemo ? <UserCheck size={13} /> : <Eye size={13} />}
+                    {isDemo ? 'Mi cuenta' : 'Ver Demo'}
+                  </button>
+                )}
                 <button
                   type="button"
                   id="btn-sidebar-signout"
                   className="btn btn-ghost btn-sm"
+                  style={canToggleDemo ? undefined : { flex: 1 }}
                   onClick={onSignOut}
                   aria-label="Cerrar sesión"
                   title="Cerrar sesión"
                 >
                   <LogOut size={14} />
+                  {!canToggleDemo && 'Salir'}
                 </button>
               </>
             ) : (

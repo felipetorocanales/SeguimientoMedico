@@ -1,6 +1,11 @@
-export type AppMode = 'demo' | 'personal';
+export type AppMode = 'demo' | 'personal' | 'admin';
 
 export type NavTab = 'resumen' | 'controles' | 'examenes' | 'medicacion';
+
+export type AdminTab = 'resumen' | 'usuarios' | 'conexiones' | 'configuracion';
+
+export type AccountStatus = 'active' | 'disabled';
+export type UserRole = 'admin' | 'user';
 
 export type ConsultationStatus = 'realizada' | 'programada' | 'cancelada';
 export type ConsultationType = 'control' | 'especialista' | 'urgencia' | 'telemedicina';
@@ -95,6 +100,76 @@ export interface DemoPayload {
   consultations: Consultation[];
   exams: Exam[];
   medications: Medication[];
+}
+
+export interface PublicSystemSettings {
+  demoEnabled: boolean;
+  announcementEnabled: boolean;
+  announcementText: string;
+  specialties: string[];
+}
+
+export interface SystemSettings extends PublicSystemSettings {
+  updatedAt: string;
+  updatedBy: string;
+}
+
+export interface UserAccount {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL?: string;
+  role: UserRole;
+  status: AccountStatus;
+  firstLoginAt: string;
+  lastLoginAt: string;
+  lastSeenAt: string;
+  loginCount: number;
+  adminNotes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserAccountActivity {
+  patients: number;
+  consultations: number;
+  exams: number;
+  medications: number;
+}
+
+export interface AdminUserRecord extends UserAccount {
+  activity: UserAccountActivity;
+}
+
+export interface LoginLog {
+  id: string;
+  uid: string;
+  email: string;
+  displayName: string;
+  eventType: 'login' | 'session' | 'admin_action';
+  details: string;
+  deviceSummary: string;
+  createdAt: string;
+}
+
+export interface AdminSystemStats {
+  totalUsers: number;
+  activeUsers: number;
+  disabledUsers: number;
+  activeLast7d: number;
+  activeLast30d: number;
+  totalLogins: number;
+  totalPatients: number;
+  totalConsultations: number;
+  totalExams: number;
+  totalMedications: number;
+}
+
+export interface AdminOverviewPayload {
+  stats: AdminSystemStats;
+  users: AdminUserRecord[];
+  loginLogs: LoginLog[];
+  settings: SystemSettings;
 }
 
 export type ModalState =

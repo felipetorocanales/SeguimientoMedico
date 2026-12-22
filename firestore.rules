@@ -3,77 +3,97 @@ rules_version = '2';
 // Assumed Data Model:
 // - Collection /patients/{patientId}:
 //   ownerId: string (required, immutable, == request.auth.uid, <= 128)
-//   name: string (required, 1..100)
-//   relationship: string (required, 1..50)
-//   birthDate: string (required, YYYY-MM-DD, length 10)
-//   mainCondition: string (required, 1..200)
+//   name: string (required, non-blank, 1..100)
+//   relationship: string (required, non-blank, 1..50)
+//   birthDate: string (required, valid YYYY-MM-DD, length 10)
+//   mainCondition: string (required, non-blank, 1..200)
 //   bloodType: string (optional, <= 10)
 //   allergies: string (optional, <= 300)
 //   primaryDoctor: string (optional, <= 120)
 //   emergencyContact: string (optional, <= 150)
 //   notes: string (optional, <= 1000)
-//   createdAt: string (required, immutable, 1..40)
-//   updatedAt: string (required, 1..40)
+//   createdAt: string (required, immutable, ISO-8601 UTC, 20..40)
+//   updatedAt: string (required, ISO-8601 UTC, 20..40)
 // - Collection /consultations/{consultationId}:
 //   ownerId: string (required, immutable, == request.auth.uid, <= 128)
 //   patientId: string (required, immutable, existing owned patient, 1..128)
-//   date: string (required, YYYY-MM-DD, length 10)
-//   time: string (optional, empty or HH:mm, <= 5)
+//   date: string (required, valid YYYY-MM-DD, length 10)
+//   time: string (optional, empty or valid HH:mm, <= 5)
 //   status: string (required, realizada|programada|cancelada)
 //   type: string (required, control|especialista|urgencia|telemedicina)
-//   specialty: string (required, 1..100)
-//   doctorName: string (required, 1..120)
+//   specialty: string (required, non-blank, 1..100)
+//   doctorName: string (required, non-blank, 1..120)
 //   facility: string (optional, <= 150)
-//   reason: string (required, 1..300)
+//   reason: string (required, non-blank, 1..300)
 //   diagnosis: string (optional, <= 1000)
 //   indications: string (optional, <= 1500)
-//   nextControlDate: string (optional, empty or YYYY-MM-DD, <= 10)
-//   createdAt: string (required, immutable, 1..40)
-//   updatedAt: string (required, 1..40)
+//   nextControlDate: string (optional, empty or valid YYYY-MM-DD, <= 10)
+//   createdAt: string (required, immutable, ISO-8601 UTC, 20..40)
+//   updatedAt: string (required, ISO-8601 UTC, 20..40)
 // - Collection /exams/{examId}:
 //   ownerId: string (required, immutable, == request.auth.uid, <= 128)
 //   patientId: string (required, immutable, existing owned patient, 1..128)
-//   date: string (required, YYYY-MM-DD, length 10)
-//   name: string (required, 1..150)
+//   date: string (required, valid YYYY-MM-DD, length 10)
+//   name: string (required, non-blank, 1..150)
 //   category: string (required, laboratorio|imagen|funcional|otro)
 //   status: string (required, normal|atencion|pendiente)
 //   facility: string (optional, <= 150)
 //   resultSummary: string (optional, <= 1000)
 //   doctorNotes: string (optional, <= 1000)
-//   referenceLink: string (optional, empty or https:// URL, <= 500)
-//   createdAt: string (required, immutable, 1..40)
-//   updatedAt: string (required, 1..40)
+//   referenceLink: string (optional, empty or https:// URL without whitespace, <= 500)
+//   createdAt: string (required, immutable, ISO-8601 UTC, 20..40)
+//   updatedAt: string (required, ISO-8601 UTC, 20..40)
 // - Collection /medications/{medicationId}:
 //   ownerId: string (required, immutable, == request.auth.uid, <= 128)
 //   patientId: string (required, immutable, existing owned patient, 1..128)
-//   name: string (required, 1..120)
-//   dosage: string (required, 1..100)
-//   frequency: string (required, 1..100)
+//   name: string (required, non-blank, 1..120)
+//   dosage: string (required, non-blank, 1..100)
+//   frequency: string (required, non-blank, 1..100)
 //   active: bool (required)
 //   schedule: string (optional, <= 100)
 //   purpose: string (optional, <= 200)
 //   prescribedBy: string (optional, <= 120)
-//   startDate: string (optional, empty or YYYY-MM-DD, <= 10)
-//   endDate: string (optional, empty or YYYY-MM-DD, <= 10)
+//   startDate: string (optional, empty or valid YYYY-MM-DD, <= 10)
+//   endDate: string (optional, empty or valid YYYY-MM-DD, <= 10)
 //   notes: string (optional, <= 500)
-//   createdAt: string (required, immutable, 1..40)
-//   updatedAt: string (required, 1..40)
+//   createdAt: string (required, immutable, ISO-8601 UTC, 20..40)
+//   updatedAt: string (required, ISO-8601 UTC, 20..40)
 // - Collections /demo_patients, /demo_consultations, /demo_exams, /demo_medications:
 //   Server-owned fictitious showcase data (Admin SDK only; browser denied).
+// - Collections /user_accounts, /login_logs, /system_settings:
+//   Server-owned admin intranet & maintainer collections (Admin SDK only; browser denied).
 //
 // Access Matrix:
 // - /patients, /consultations, /exams, /medications:
-//   get/list: owner only (resource.data.ownerId == request.auth.uid)
-//   create: authenticated owner matching request.auth.uid (+ ownsPatient on child collections)
-//   update: owner only with immutable ownerId, createdAt (+ patientId on child collections)
-//   delete: owner only
+//   get: resource != null && owner && active account
+//   list: owner && active account
+//   create: authenticated active account matching ownerId == request.auth.uid (+ ownsPatient on child collections)
+//   update: owner && active account with immutable ownerId, createdAt (+ patientId on child collections)
+//   delete: owner && active account
 // - /demo_patients, /demo_consultations, /demo_exams, /demo_medications:
+//   read/write: denied (server-only via firebase-admin/firestore)
+// - /user_accounts, /login_logs, /system_settings:
 //   read/write: denied (server-only via firebase-admin/firestore)
 
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAuthenticated() {
       return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == "felipetoro.c@gmail.com"
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAccountActive() {
+      return isAuthenticated()
+        && (
+          isAdmin()
+          || !exists(/databases/$(database)/documents/user_accounts/$(request.auth.uid))
+          || get(/databases/$(database)/documents/user_accounts/$(request.auth.uid)).data.get("status", "active") == "active"
+        );
     }
 
     function isRecordOwner(data) {
@@ -85,7 +105,7 @@ service cloud.firestore {
     }
 
     function isNonEmptyString(val, maxLen) {
-      return val is string && val.size() >= 1 && val.size() <= maxLen;
+      return val is string && val.size() >= 1 && val.size() <= maxLen && val.trim().size() >= 1;
     }
 
     function isOptionalString(data, field, maxLen) {
@@ -93,7 +113,9 @@ service cloud.firestore {
     }
 
     function isIsoDate(val) {
-      return val is string && val.size() == 10 && val.matches("^\\d{4}-\\d{2}-\\d{2}$");
+      return val is string
+        && val.size() == 10
+        && val.matches("^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$");
     }
 
     function isOptionalIsoDate(data, field) {
@@ -101,21 +123,30 @@ service cloud.firestore {
     }
 
     function isOptionalTime(data, field) {
-      return !(field in data) || (data[field] is string && (data[field] == "" || data[field].matches("^\\d{2}:\\d{2}$")));
+      return !(field in data) || (data[field] is string && (data[field] == "" || data[field].matches("^([01]\\d|2[0-3]):[0-5]\\d$")));
     }
 
     function isOptionalHttpsUrl(data, field, maxLen) {
-      return !(field in data) || (data[field] is string && data[field].size() <= maxLen && (data[field] == "" || data[field].matches("^https://.+")));
+      return !(field in data)
+        || (
+          data[field] is string
+          && data[field].size() <= maxLen
+          && (data[field] == "" || data[field].matches("^https://[^\\s]+$"))
+        );
     }
 
     function isIsoTimestampString(val) {
-      return val is string && val.size() >= 10 && val.size() <= 40;
+      return val is string
+        && val.size() >= 20
+        && val.size() <= 40
+        && val.matches("^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d([.]\\d{1,3})?Z$");
     }
 
     function ownsPatient(patientId) {
       return patientId is string
         && patientId.size() >= 1
         && patientId.size() <= 128
+        && patientId.matches("^[^/]+$")
         && exists(/databases/$(database)/documents/patients/$(patientId))
         && get(/databases/$(database)/documents/patients/$(patientId)).data.ownerId == request.auth.uid;
     }
@@ -219,53 +250,65 @@ service cloud.firestore {
     }
 
     match /patients/{patientId} {
-      allow get, list: if isRecordOwner(resource.data);
+      allow get: if resource != null && isRecordOwner(resource.data) && isAccountActive();
+      allow list: if isRecordOwner(resource.data) && isAccountActive();
       allow create: if isAuthenticated()
+        && isAccountActive()
         && isValidPatient(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid;
       allow update: if isRecordOwner(resource.data)
+        && isAccountActive()
         && areImmutableFieldsUnchanged(["ownerId", "createdAt"])
         && isValidPatient(request.resource.data);
-      allow delete: if isRecordOwner(resource.data);
+      allow delete: if isRecordOwner(resource.data) && isAccountActive();
     }
 
     match /consultations/{consultationId} {
-      allow get, list: if isRecordOwner(resource.data);
+      allow get: if resource != null && isRecordOwner(resource.data) && isAccountActive();
+      allow list: if isRecordOwner(resource.data) && isAccountActive();
       allow create: if isAuthenticated()
+        && isAccountActive()
         && isValidConsultation(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid
         && ownsPatient(request.resource.data.patientId);
       allow update: if isRecordOwner(resource.data)
+        && isAccountActive()
         && areImmutableFieldsUnchanged(["ownerId", "patientId", "createdAt"])
         && isValidConsultation(request.resource.data)
         && ownsPatient(request.resource.data.patientId);
-      allow delete: if isRecordOwner(resource.data);
+      allow delete: if isRecordOwner(resource.data) && isAccountActive();
     }
 
     match /exams/{examId} {
-      allow get, list: if isRecordOwner(resource.data);
+      allow get: if resource != null && isRecordOwner(resource.data) && isAccountActive();
+      allow list: if isRecordOwner(resource.data) && isAccountActive();
       allow create: if isAuthenticated()
+        && isAccountActive()
         && isValidExam(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid
         && ownsPatient(request.resource.data.patientId);
       allow update: if isRecordOwner(resource.data)
+        && isAccountActive()
         && areImmutableFieldsUnchanged(["ownerId", "patientId", "createdAt"])
         && isValidExam(request.resource.data)
         && ownsPatient(request.resource.data.patientId);
-      allow delete: if isRecordOwner(resource.data);
+      allow delete: if isRecordOwner(resource.data) && isAccountActive();
     }
 
     match /medications/{medicationId} {
-      allow get, list: if isRecordOwner(resource.data);
+      allow get: if resource != null && isRecordOwner(resource.data) && isAccountActive();
+      allow list: if isRecordOwner(resource.data) && isAccountActive();
       allow create: if isAuthenticated()
+        && isAccountActive()
         && isValidMedication(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid
         && ownsPatient(request.resource.data.patientId);
       allow update: if isRecordOwner(resource.data)
+        && isAccountActive()
         && areImmutableFieldsUnchanged(["ownerId", "patientId", "createdAt"])
         && isValidMedication(request.resource.data)
         && ownsPatient(request.resource.data.patientId);
-      allow delete: if isRecordOwner(resource.data);
+      allow delete: if isRecordOwner(resource.data) && isAccountActive();
     }
 
     match /demo_patients/{patientId} {
@@ -281,6 +324,18 @@ service cloud.firestore {
     }
 
     match /demo_medications/{medicationId} {
+      allow read, write: if false;
+    }
+
+    match /user_accounts/{uid} {
+      allow read, write: if false;
+    }
+
+    match /login_logs/{logId} {
+      allow read, write: if false;
+    }
+
+    match /system_settings/{settingId} {
       allow read, write: if false;
     }
 

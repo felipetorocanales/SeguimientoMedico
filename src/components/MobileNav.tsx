@@ -8,6 +8,7 @@ import {
   LogOut,
   Pill,
   Plus,
+  Shield,
   UserCheck,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
@@ -16,10 +17,13 @@ import type { AppMode, NavTab, Patient } from '../types';
 interface MobileHeaderProps {
   mode: AppMode;
   user: User | null;
+  isAdmin: boolean;
+  demoEnabled: boolean;
   patients: Patient[];
   selectedPatientId: string | 'all';
   onSelectPatient: (id: string | 'all') => void;
   onAddPatient: () => void;
+  onOpenAdmin: () => void;
   onSignIn: () => void;
   onSignOut: () => void;
   onSwitchMode: (mode: AppMode) => void;
@@ -28,15 +32,19 @@ interface MobileHeaderProps {
 export function MobileHeader({
   mode,
   user,
+  isAdmin,
+  demoEnabled,
   patients,
   selectedPatientId,
   onSelectPatient,
   onAddPatient,
+  onOpenAdmin,
   onSignIn,
   onSignOut,
   onSwitchMode,
 }: MobileHeaderProps) {
   const isDemo = mode === 'demo';
+  const canToggleDemo = demoEnabled || isAdmin;
 
   return (
     <header className="mobile-header">
@@ -52,17 +60,32 @@ export function MobileHeader({
         </div>
 
         <div className="mobile-header-actions">
+          {isAdmin && (
+            <button
+              type="button"
+              id="btn-mobile-admin"
+              className="btn btn-secondary btn-sm"
+              onClick={onOpenAdmin}
+              aria-label="Intranet Admin"
+              title="Intranet Admin"
+            >
+              <Shield size={14} color="var(--accent)" />
+              Admin
+            </button>
+          )}
           {user ? (
             <>
-              <button
-                type="button"
-                id="btn-mobile-toggle-mode"
-                className="btn btn-secondary btn-sm"
-                onClick={() => onSwitchMode(isDemo ? 'personal' : 'demo')}
-              >
-                {isDemo ? <UserCheck size={13} /> : <Eye size={13} />}
-                {isDemo ? 'Mi cuenta' : 'Demo'}
-              </button>
+              {canToggleDemo && (
+                <button
+                  type="button"
+                  id="btn-mobile-toggle-mode"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => onSwitchMode(isDemo ? 'personal' : 'demo')}
+                >
+                  {isDemo ? <UserCheck size={13} /> : <Eye size={13} />}
+                  {isDemo ? 'Mi cuenta' : 'Demo'}
+                </button>
+              )}
               <button
                 type="button"
                 id="btn-mobile-signout"

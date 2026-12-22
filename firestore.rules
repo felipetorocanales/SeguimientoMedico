@@ -1,0 +1,291 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection /patients/{patientId}:
+//   ownerId: string (required, immutable, == request.auth.uid, <= 128)
+//   name: string (required, 1..100)
+//   relationship: string (required, 1..50)
+//   birthDate: string (required, YYYY-MM-DD, length 10)
+//   mainCondition: string (required, 1..200)
+//   bloodType: string (optional, <= 10)
+//   allergies: string (optional, <= 300)
+//   primaryDoctor: string (optional, <= 120)
+//   emergencyContact: string (optional, <= 150)
+//   notes: string (optional, <= 1000)
+//   createdAt: string (required, immutable, 1..40)
+//   updatedAt: string (required, 1..40)
+// - Collection /consultations/{consultationId}:
+//   ownerId: string (required, immutable, == request.auth.uid, <= 128)
+//   patientId: string (required, immutable, existing owned patient, 1..128)
+//   date: string (required, YYYY-MM-DD, length 10)
+//   time: string (optional, empty or HH:mm, <= 5)
+//   status: string (required, realizada|programada|cancelada)
+//   type: string (required, control|especialista|urgencia|telemedicina)
+//   specialty: string (required, 1..100)
+//   doctorName: string (required, 1..120)
+//   facility: string (optional, <= 150)
+//   reason: string (required, 1..300)
+//   diagnosis: string (optional, <= 1000)
+//   indications: string (optional, <= 1500)
+//   nextControlDate: string (optional, empty or YYYY-MM-DD, <= 10)
+//   createdAt: string (required, immutable, 1..40)
+//   updatedAt: string (required, 1..40)
+// - Collection /exams/{examId}:
+//   ownerId: string (required, immutable, == request.auth.uid, <= 128)
+//   patientId: string (required, immutable, existing owned patient, 1..128)
+//   date: string (required, YYYY-MM-DD, length 10)
+//   name: string (required, 1..150)
+//   category: string (required, laboratorio|imagen|funcional|otro)
+//   status: string (required, normal|atencion|pendiente)
+//   facility: string (optional, <= 150)
+//   resultSummary: string (optional, <= 1000)
+//   doctorNotes: string (optional, <= 1000)
+//   referenceLink: string (optional, empty or https:// URL, <= 500)
+//   createdAt: string (required, immutable, 1..40)
+//   updatedAt: string (required, 1..40)
+// - Collection /medications/{medicationId}:
+//   ownerId: string (required, immutable, == request.auth.uid, <= 128)
+//   patientId: string (required, immutable, existing owned patient, 1..128)
+//   name: string (required, 1..120)
+//   dosage: string (required, 1..100)
+//   frequency: string (required, 1..100)
+//   active: bool (required)
+//   schedule: string (optional, <= 100)
+//   purpose: string (optional, <= 200)
+//   prescribedBy: string (optional, <= 120)
+//   startDate: string (optional, empty or YYYY-MM-DD, <= 10)
+//   endDate: string (optional, empty or YYYY-MM-DD, <= 10)
+//   notes: string (optional, <= 500)
+//   createdAt: string (required, immutable, 1..40)
+//   updatedAt: string (required, 1..40)
+// - Collections /demo_patients, /demo_consultations, /demo_exams, /demo_medications:
+//   Server-owned fictitious showcase data (Admin SDK only; browser denied).
+//
+// Access Matrix:
+// - /patients, /consultations, /exams, /medications:
+//   get/list: owner only (resource.data.ownerId == request.auth.uid)
+//   create: authenticated owner matching request.auth.uid (+ ownsPatient on child collections)
+//   update: owner only with immutable ownerId, createdAt (+ patientId on child collections)
+//   delete: owner only
+// - /demo_patients, /demo_consultations, /demo_exams, /demo_medications:
+//   read/write: denied (server-only via firebase-admin/firestore)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isRecordOwner(data) {
+      return isAuthenticated() && data.ownerId == request.auth.uid;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    function isOptionalIsoDate(data, field) {
+      return !(field in data) || (data[field] is string && (data[field] == "" || isIsoDate(data[field])));
+    }
+
+    function isOptionalTime(data, field) {
+      return !(field in data) || (data[field] is string && (data[field] == "" || data[field].matches("^\\d{2}:\\d{2}$")));
+    }
+
+    function isOptionalHttpsUrl(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen && (data[field] == "" || data[field].matches("^https://.+")));
+    }
+
+    function isIsoTimestampString(val) {
+      return val is string && val.size() >= 10 && val.size() <= 40;
+    }
+
+    function ownsPatient(patientId) {
+      return patientId is string
+        && patientId.size() >= 1
+        && patientId.size() <= 128
+        && exists(/databases/$(database)/documents/patients/$(patientId))
+        && get(/databases/$(database)/documents/patients/$(patientId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidPatient(data) {
+      return data.keys().hasAll([
+          "ownerId", "name", "relationship", "birthDate", "mainCondition", "createdAt", "updatedAt"
+        ])
+        && data.keys().hasOnly([
+          "ownerId", "name", "relationship", "birthDate", "mainCondition",
+          "bloodType", "allergies", "primaryDoctor", "emergencyContact", "notes",
+          "createdAt", "updatedAt"
+        ])
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.name, 100)
+        && isNonEmptyString(data.relationship, 50)
+        && isIsoDate(data.birthDate)
+        && isNonEmptyString(data.mainCondition, 200)
+        && isOptionalString(data, "bloodType", 10)
+        && isOptionalString(data, "allergies", 300)
+        && isOptionalString(data, "primaryDoctor", 120)
+        && isOptionalString(data, "emergencyContact", 150)
+        && isOptionalString(data, "notes", 1000)
+        && isIsoTimestampString(data.createdAt)
+        && isIsoTimestampString(data.updatedAt);
+    }
+
+    function isValidConsultation(data) {
+      return data.keys().hasAll([
+          "ownerId", "patientId", "date", "status", "type", "specialty", "doctorName", "reason",
+          "createdAt", "updatedAt"
+        ])
+        && data.keys().hasOnly([
+          "ownerId", "patientId", "date", "time", "status", "type", "specialty", "doctorName",
+          "facility", "reason", "diagnosis", "indications", "nextControlDate",
+          "createdAt", "updatedAt"
+        ])
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.patientId, 128)
+        && isIsoDate(data.date)
+        && isOptionalTime(data, "time")
+        && data.status in ["realizada", "programada", "cancelada"]
+        && data.type in ["control", "especialista", "urgencia", "telemedicina"]
+        && isNonEmptyString(data.specialty, 100)
+        && isNonEmptyString(data.doctorName, 120)
+        && isOptionalString(data, "facility", 150)
+        && isNonEmptyString(data.reason, 300)
+        && isOptionalString(data, "diagnosis", 1000)
+        && isOptionalString(data, "indications", 1500)
+        && isOptionalIsoDate(data, "nextControlDate")
+        && isIsoTimestampString(data.createdAt)
+        && isIsoTimestampString(data.updatedAt);
+    }
+
+    function isValidExam(data) {
+      return data.keys().hasAll([
+          "ownerId", "patientId", "date", "name", "category", "status", "createdAt", "updatedAt"
+        ])
+        && data.keys().hasOnly([
+          "ownerId", "patientId", "date", "name", "category", "status",
+          "facility", "resultSummary", "doctorNotes", "referenceLink",
+          "createdAt", "updatedAt"
+        ])
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.patientId, 128)
+        && isIsoDate(data.date)
+        && isNonEmptyString(data.name, 150)
+        && data.category in ["laboratorio", "imagen", "funcional", "otro"]
+        && data.status in ["normal", "atencion", "pendiente"]
+        && isOptionalString(data, "facility", 150)
+        && isOptionalString(data, "resultSummary", 1000)
+        && isOptionalString(data, "doctorNotes", 1000)
+        && isOptionalHttpsUrl(data, "referenceLink", 500)
+        && isIsoTimestampString(data.createdAt)
+        && isIsoTimestampString(data.updatedAt);
+    }
+
+    function isValidMedication(data) {
+      return data.keys().hasAll([
+          "ownerId", "patientId", "name", "dosage", "frequency", "active", "createdAt", "updatedAt"
+        ])
+        && data.keys().hasOnly([
+          "ownerId", "patientId", "name", "dosage", "frequency", "active",
+          "schedule", "purpose", "prescribedBy", "startDate", "endDate", "notes",
+          "createdAt", "updatedAt"
+        ])
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.patientId, 128)
+        && isNonEmptyString(data.name, 120)
+        && isNonEmptyString(data.dosage, 100)
+        && isNonEmptyString(data.frequency, 100)
+        && data.active is bool
+        && isOptionalString(data, "schedule", 100)
+        && isOptionalString(data, "purpose", 200)
+        && isOptionalString(data, "prescribedBy", 120)
+        && isOptionalIsoDate(data, "startDate")
+        && isOptionalIsoDate(data, "endDate")
+        && isOptionalString(data, "notes", 500)
+        && isIsoTimestampString(data.createdAt)
+        && isIsoTimestampString(data.updatedAt);
+    }
+
+    match /patients/{patientId} {
+      allow get, list: if isRecordOwner(resource.data);
+      allow create: if isAuthenticated()
+        && isValidPatient(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isRecordOwner(resource.data)
+        && areImmutableFieldsUnchanged(["ownerId", "createdAt"])
+        && isValidPatient(request.resource.data);
+      allow delete: if isRecordOwner(resource.data);
+    }
+
+    match /consultations/{consultationId} {
+      allow get, list: if isRecordOwner(resource.data);
+      allow create: if isAuthenticated()
+        && isValidConsultation(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && ownsPatient(request.resource.data.patientId);
+      allow update: if isRecordOwner(resource.data)
+        && areImmutableFieldsUnchanged(["ownerId", "patientId", "createdAt"])
+        && isValidConsultation(request.resource.data)
+        && ownsPatient(request.resource.data.patientId);
+      allow delete: if isRecordOwner(resource.data);
+    }
+
+    match /exams/{examId} {
+      allow get, list: if isRecordOwner(resource.data);
+      allow create: if isAuthenticated()
+        && isValidExam(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && ownsPatient(request.resource.data.patientId);
+      allow update: if isRecordOwner(resource.data)
+        && areImmutableFieldsUnchanged(["ownerId", "patientId", "createdAt"])
+        && isValidExam(request.resource.data)
+        && ownsPatient(request.resource.data.patientId);
+      allow delete: if isRecordOwner(resource.data);
+    }
+
+    match /medications/{medicationId} {
+      allow get, list: if isRecordOwner(resource.data);
+      allow create: if isAuthenticated()
+        && isValidMedication(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && ownsPatient(request.resource.data.patientId);
+      allow update: if isRecordOwner(resource.data)
+        && areImmutableFieldsUnchanged(["ownerId", "patientId", "createdAt"])
+        && isValidMedication(request.resource.data)
+        && ownsPatient(request.resource.data.patientId);
+      allow delete: if isRecordOwner(resource.data);
+    }
+
+    match /demo_patients/{patientId} {
+      allow read, write: if false;
+    }
+
+    match /demo_consultations/{consultationId} {
+      allow read, write: if false;
+    }
+
+    match /demo_exams/{examId} {
+      allow read, write: if false;
+    }
+
+    match /demo_medications/{medicationId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

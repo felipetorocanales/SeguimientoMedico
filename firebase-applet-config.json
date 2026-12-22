@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyBUpqb7pJCBA3Tt5QL2qxJo4XV8xaenQfw",
+  "appId": "1:19377112338:web:442240e48aa4cf40be5fcb",
+  "authDomain": "composed-journal-rdrm3.firebaseapp.com",
+  "messagingSenderId": "19377112338",
+  "projectId": "composed-journal-rdrm3",
+  "projectNumber": "19377112338",
+  "storageBucket": "composed-journal-rdrm3.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "seguimiento-medico-db"
+}

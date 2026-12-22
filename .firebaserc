@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "composed-journal-rdrm3",
+    "production": "composed-journal-rdrm3"
+  }
+}

@@ -1,0 +1,379 @@
+{
+  "entities": {
+    "Patient": {
+      "title": "Patient",
+      "description": "Perfil de un familiar o paciente bajo seguimiento médico.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID del usuario dueño del registro.",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "description": "Nombre completo del paciente.",
+          "maxLength": 100
+        },
+        "relationship": {
+          "type": "string",
+          "description": "Parentesco o relación (ej. Hijo, Madre, Padre, Cónyuge).",
+          "maxLength": 50
+        },
+        "birthDate": {
+          "type": "string",
+          "description": "Fecha de nacimiento en formato YYYY-MM-DD.",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "mainCondition": {
+          "type": "string",
+          "description": "Condición de salud o diagnóstico principal en seguimiento.",
+          "maxLength": 200
+        },
+        "bloodType": {
+          "type": "string",
+          "description": "Grupo sanguíneo (opcional).",
+          "maxLength": 10
+        },
+        "allergies": {
+          "type": "string",
+          "description": "Alergias conocidas (opcional).",
+          "maxLength": 300
+        },
+        "primaryDoctor": {
+          "type": "string",
+          "description": "Médico tratante o de cabecera (opcional).",
+          "maxLength": 120
+        },
+        "emergencyContact": {
+          "type": "string",
+          "description": "Nombre y teléfono de contacto de emergencia (opcional).",
+          "maxLength": 150
+        },
+        "notes": {
+          "type": "string",
+          "description": "Antecedentes o notas generales relevantes (opcional).",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Fecha ISO de creación.",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Fecha ISO de última actualización.",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "relationship",
+        "birthDate",
+        "mainCondition",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Consultation": {
+      "title": "Consultation",
+      "description": "Consulta médica, control, especialidad o urgencia.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID del usuario dueño del registro.",
+          "maxLength": 128
+        },
+        "patientId": {
+          "type": "string",
+          "description": "ID del paciente asociado.",
+          "maxLength": 128
+        },
+        "date": {
+          "type": "string",
+          "description": "Fecha de la consulta en formato YYYY-MM-DD.",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "type": "string",
+          "description": "Hora opcional en formato HH:mm.",
+          "maxLength": 5,
+          "pattern": "^(\\d{2}:\\d{2})?$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Estado de la consulta.",
+          "pattern": "^(realizada|programada|cancelada)$"
+        },
+        "type": {
+          "type": "string",
+          "description": "Tipo de atención.",
+          "pattern": "^(control|especialista|urgencia|telemedicina)$"
+        },
+        "specialty": {
+          "type": "string",
+          "description": "Especialidad médica.",
+          "maxLength": 100
+        },
+        "doctorName": {
+          "type": "string",
+          "description": "Profesional que atiende.",
+          "maxLength": 120
+        },
+        "facility": {
+          "type": "string",
+          "description": "Centro médico o clínica (opcional).",
+          "maxLength": 150
+        },
+        "reason": {
+          "type": "string",
+          "description": "Motivo de consulta.",
+          "maxLength": 300
+        },
+        "diagnosis": {
+          "type": "string",
+          "description": "Diagnóstico o conclusión (opcional).",
+          "maxLength": 1000
+        },
+        "indications": {
+          "type": "string",
+          "description": "Indicaciones, recetas y cuidados (opcional).",
+          "maxLength": 1500
+        },
+        "nextControlDate": {
+          "type": "string",
+          "description": "Fecha sugerida para próximo control en formato YYYY-MM-DD (opcional).",
+          "maxLength": 10,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Fecha ISO de creación.",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Fecha ISO de última actualización.",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "ownerId",
+        "patientId",
+        "date",
+        "status",
+        "type",
+        "specialty",
+        "doctorName",
+        "reason",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Exam": {
+      "title": "Exam",
+      "description": "Examen médico de laboratorio, imagen o estudio funcional.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID del usuario dueño del registro.",
+          "maxLength": 128
+        },
+        "patientId": {
+          "type": "string",
+          "description": "ID del paciente asociado.",
+          "maxLength": 128
+        },
+        "date": {
+          "type": "string",
+          "description": "Fecha de realización o solicitud en formato YYYY-MM-DD.",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nombre del examen.",
+          "maxLength": 150
+        },
+        "category": {
+          "type": "string",
+          "description": "Categoría del examen.",
+          "pattern": "^(laboratorio|imagen|funcional|otro)$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Estado o resultado resumido.",
+          "pattern": "^(normal|atencion|pendiente)$"
+        },
+        "facility": {
+          "type": "string",
+          "description": "Laboratorio o centro de diagnóstico (opcional).",
+          "maxLength": 150
+        },
+        "resultSummary": {
+          "type": "string",
+          "description": "Resumen de hallazgos o valores clave (opcional).",
+          "maxLength": 1000
+        },
+        "doctorNotes": {
+          "type": "string",
+          "description": "Observaciones médicas (opcional).",
+          "maxLength": 1000
+        },
+        "referenceLink": {
+          "type": "string",
+          "description": "Enlace seguro https:// al portal del laboratorio (opcional).",
+          "maxLength": 500,
+          "pattern": "^(|https://.+)$"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Fecha ISO de creación.",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Fecha ISO de última actualización.",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "ownerId",
+        "patientId",
+        "date",
+        "name",
+        "category",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Medication": {
+      "title": "Medication",
+      "description": "Tratamiento farmacológico activo o finalizado.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID del usuario dueño del registro.",
+          "maxLength": 128
+        },
+        "patientId": {
+          "type": "string",
+          "description": "ID del paciente asociado.",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "description": "Nombre y presentación del medicamento.",
+          "maxLength": 120
+        },
+        "dosage": {
+          "type": "string",
+          "description": "Dosis por toma.",
+          "maxLength": 100
+        },
+        "frequency": {
+          "type": "string",
+          "description": "Frecuencia de administración.",
+          "maxLength": 100
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Indica si el tratamiento sigue vigente."
+        },
+        "schedule": {
+          "type": "string",
+          "description": "Horarios sugeridos (opcional).",
+          "maxLength": 100
+        },
+        "purpose": {
+          "type": "string",
+          "description": "Para qué condición o síntoma se utiliza (opcional).",
+          "maxLength": 200
+        },
+        "prescribedBy": {
+          "type": "string",
+          "description": "Profesional que lo indicó (opcional).",
+          "maxLength": 120
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Fecha de inicio en formato YYYY-MM-DD (opcional).",
+          "maxLength": 10,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "Fecha de término en formato YYYY-MM-DD (opcional).",
+          "maxLength": 10,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Notas adicionales de administración (opcional).",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Fecha ISO de creación.",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Fecha ISO de última actualización.",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "ownerId",
+        "patientId",
+        "name",
+        "dosage",
+        "frequency",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/patients/{patientId}": {
+      "schema": "Patient",
+      "description": "Perfiles de familiares/pacientes privados de cada usuario."
+    },
+    "/consultations/{consultationId}": {
+      "schema": "Consultation",
+      "description": "Historial de consultas y controles médicos privados de cada usuario."
+    },
+    "/exams/{examId}": {
+      "schema": "Exam",
+      "description": "Historial de exámenes médicos privados de cada usuario."
+    },
+    "/medications/{medicationId}": {
+      "schema": "Medication",
+      "description": "Tratamientos y medicamentos privados de cada usuario."
+    },
+    "/demo_patients/{patientId}": {
+      "schema": "Patient",
+      "description": "Pacientes ficticios del modo demostración (solo lectura vía servidor)."
+    },
+    "/demo_consultations/{consultationId}": {
+      "schema": "Consultation",
+      "description": "Consultas ficticias del modo demostración (solo lectura vía servidor)."
+    },
+    "/demo_exams/{examId}": {
+      "schema": "Exam",
+      "description": "Exámenes ficticios del modo demostración (solo lectura vía servidor)."
+    },
+    "/demo_medications/{medicationId}": {
+      "schema": "Medication",
+      "description": "Medicamentos ficticios del modo demostración (solo lectura vía servidor)."
+    }
+  }
+}
